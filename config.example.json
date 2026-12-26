@@ -1,0 +1,4 @@
+{
+  "api_key": "your-mulerouter-key-here",
+  "notes": "填 Mulerouter 的 Bearer Token（Muler模型api和key.txt 里有）。config.json 会被 .gitignore 排除，不要入库。"
+}

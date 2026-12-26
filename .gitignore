@@ -1,0 +1,10 @@
+# 密钥 / 本地配置（不入库）
+config.json
+*.key
+
+# 生成的视频 / 大图（按需加入）
+*.mp4
+*.mov
+__pycache__/
+*.pyc
+.DS_Store
