@@ -1,10 +1,12 @@
 # mulerouter-video-kit
 
-把 **提示词 + 全身图** 真正生成视频的能力包：调用 [Mulerouter](https://www.mulerouter.ai) 平台的 **Wan 3.0** 系列模型（`w3.0-video` 出片，`flashvsr` 超分），跑通「建任务 → 轮询 → 下载 → 抽帧校验 → 超分」整条链路。
+**提示词 + 全身图 → 真正生成视频** 的能力包：调用 [Mulerouter](https://www.mulerouter.ai) 平台的 **Wan 3.0** 系列模型（`w3.0-video` 出片，`flashvsr` 超分），跑通「建任务 → 轮询 → 下载 → 抽帧校验 → 超分」。
+
+并且把整条创作链路收进来、**每环独立可调**：`①设定人物 → ②做剧情 → ③分镜 → ④出提示词 → ⑤出片`，见 [PIPELINE.md](PIPELINE.md)。
 
 和 [gx10-drama-kit](https://github.com/ElevenZhou/gx10-drama-kit) 互补：
 - **gx10-drama-kit** —— *写*：GX10 本地模型写剧本、分镜、提示词。
-- **mulerouter-video-kit** —— *出*：把提示词 + 全身图生成视频。
+- **mulerouter-video-kit** —— *全流程*：从设定人物到出片，每环可单独调用，最后落地成视频。
 
 > 私有仓库里不放令牌。本仓库自己的 key 填在 `config.json`（`.gitignore` 排除），模板见 `config.example.json`，用自己的 Mulerouter Bearer Token。
 
@@ -33,6 +35,25 @@ python3 scripts/upscale.py --video-url <下载后的公开URL> --target-resoluti
 
 `generate.py` / `upscale.py` 也支持直接传 `--key`，或从 `config.json` 读。
 
+## 全流程：人物 → 剧情 → 分镜 → 提示词 → 出片
+
+从设定人物到出片共五环，**每环独立可调**——给你任一环的输入就能单独跑，产出下一环的输入文件：
+
+```
+① 设定人物 → ② 做剧情 → ③ 分镜 → ④ 出提示词 → ⑤ 出片
+   视觉设定.md   剧本.md    分镜.md   视频提示词.md   mp4
+```
+
+| 环 | 目录 | 能力 | 输出 |
+|---|---|---|---|
+| ① 设定人物 | `stages/01-character/` | 拆角色/造型、视觉设定 | 视觉设定.md + 全身图 |
+| ② 做剧情 | `stages/02-plot/` | 写剧本、成人尺度叠加 | 剧本.md |
+| ③ 分镜 | `stages/03-storyboard/` | 竖屏分镜 + 转场 | 分镜.md |
+| ④ 出提示词 | `stages/04-prompt/` | 写成 Wan 3.0 提示词 | 提示词.md |
+| ⑤ 出片 | `stages/05-generate/` | 生成视频 + 超分 | mp4 |
+
+各环是 Cherry/OpenCode 格式的技能（`⑤` 是脚本）。调用：直接说「用 `stages/03-storyboard/` 拆镜」，或跑 `python3 stages/05-generate/generate.py …`。细节见 [PIPELINE.md](PIPELINE.md)。
+
 ## 目录
 
 | 路径 | 内容 |
@@ -42,6 +63,7 @@ python3 scripts/upscale.py --video-url <下载后的公开URL> --target-resoluti
 | `references/endpoints.md` | Mulerouter 端点、参数、分辨率、错误码参考 |
 | `references/experience.md` | **经验沉淀**：完整流程、锁定参数、坑、校验法、成本取舍 |
 | `examples/` | 真实提示词样例 + 成片说明 |
+| `stages/` | **全流程五环**：①设定人物 ②做剧情 ③分镜 ④出提示词 ⑤出片，每环独立可调，见 [PIPELINE.md](PIPELINE.md) |
 | `skill/` | 可直接安装的 `wan3-mulerouter` 技能（SKILL.md + scripts + references） |
 
 ## 支持的能力
