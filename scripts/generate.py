@@ -47,9 +47,11 @@ MODELS = {
 KEYFRAME_MODELS = ("w3.0-video", "w3.0-video-pro", "w3.0-video-prime", "w3.0-video-prime-pro")
 
 
-def _request(url, method="GET", data=None, timeout=60, headers=None):
-    """带 UA 与一次性重试的 HTTP 请求。大 body 经 Cloudflare 需 UA，否则 403。"""
+def _request(url, method="GET", data=None, timeout=60, headers=None, key=""):
+    """带 UA 与一次性重试的 HTTP 请求。大 body 经 Cloudflare 需 UA，否则 403；带 Bearer 认证。"""
     h = {"User-Agent": UA}
+    if key:
+        h["Authorization"] = f"Bearer {key}"
     if headers:
         h.update(headers)
     body = json.dumps(data).encode() if data is not None else None
@@ -75,8 +77,8 @@ def _request(url, method="GET", data=None, timeout=60, headers=None):
     sys.exit(6)
 
 
-def get(base, tid, key):
-    return _request(f"{base}/generation/{tid}")["task_info"][key]
+def get(base, tid, field, key=""):
+    return _request(f"{base}/generation/{tid}", key=key)["task_info"][field]
 
 
 def b64_img(path):
@@ -141,7 +143,7 @@ def main():
         elif a.img:  # 参考图模式
             data["reference_images"] = [b64_img(p) for p in a.img]
 
-    t = _request(base + "/generation", method="POST", data=data, timeout=60)
+    t = _request(base + "/generation", method="POST", data=data, timeout=60, key=a.key)
     tid = t.get("task_info", {}).get("id")
     status = t.get("task_info", {}).get("status", "pending")
     print(f"task {tid} status={status} (model={a.model})", flush=True)
@@ -151,10 +153,13 @@ def main():
         if time.time() - t0 > a.timeout:
             print("超时"); sys.exit(2)
         time.sleep(a.poll)
-        status = get(base, tid, "status")
+        status = get(base, tid, "status", a.key)
         print(f"  [{int(time.time()-t0)}s] {status}", flush=True)
     if status != "completed":
-        print(json.dumps(get(base, tid, "") if False else t, ensure_ascii=False)); sys.exit(3)
+        print(json.dumps(get(base, tid, "", a.key) if False else t, ensure_ascii=False)); sys.exit(3)
+
+    # 完成后重新拉一次完整任务体：首次轮询的旧 t 可能 status/videos 都还缺失
+    t = _request(base + "/generation/" + tid, key=a.key)
 
     # 视频地址兼容 videos[] 与 output.url 两种返回
     if a.model == "flashvsr":
